@@ -1,8 +1,13 @@
 # DarwinUX
 
-**Software that learns how to redesign itself.**
+**Software that learns how to redesign itself, behind human gates.**
 
----
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/darwinux-card-dark.jpg" />
+  <img src="docs/assets/darwinux-card-light.jpg" width="100%" alt="DarwinUX evaluation output from a local run: 18 of 18 golden hypothesis cases meet expectations, 13 of 13 failure-handling cases pass, retrieval recall at 5 is 0.885." />
+</picture>
+
+[Agent architecture](docs/AGENT_ARCHITECTURE.md) · [Evaluation strategy](docs/EVALUATION_STRATEGY.md) · [Mutation safety](docs/MUTATION_SAFETY.md) · [Golden sets](backend/tests/evals/golden) · [Development setup](docs/DEVELOPMENT.md)
 
 ## What Is DarwinUX?
 
@@ -10,7 +15,30 @@ DarwinUX is an experimental AI engineering platform that observes how users inte
 
 It is not a chatbot wrapper. It is a closed-loop system where software evolves through evidence, evaluation, and controlled experimentation — with humans remaining in the decision loop at every critical gate.
 
-## Status
+## At a glance
+
+| | |
+| :-- | :-- |
+| **What it does** | Turns user telemetry into behaviour signals, researches likely causes with a bounded LangGraph graph over product memory (pgvector), proposes a schema-validated UI-spec change, evaluates it in a sandbox and a controlled experiment, and promotes or rolls back only on explicit human approval |
+| **Guarantees** | The AI never edits source code; it writes data-only specs from an allowlist. Hard budgets on graph steps and LLM calls. Typed failures: invalid output or a provider error becomes `human_review`, never a silent success |
+| **Status** | Research-grade, runs locally (steps 0–16 complete). Not deployed. LLM-agnostic: every model call goes through a provider port and is evaluated with a deterministic `FakeLLMProvider`, so no API key is needed |
+| **Verified locally (2026-12-06)** | `make test`: 674 passed (integration tests deselected, they need Postgres). `make hypothesis-eval`: 18/18 cases meet expectations, failure handling 13/13. `make memory-eval`: recall@5 0.885 on 26 golden queries |
+| **Limitations** | No real LLM or embedding model wired in by default (hashing-based embeddings baseline). Experiment traffic is simulated and labelled. No CI workflow yet |
+
+### Run it
+
+```bash
+make sync            # install locked dependencies (see docs/DEVELOPMENT.md for PostgreSQL + pgvector)
+make migrate         # create the schema
+make test            # unit tests
+make memory-ingest && make memory-eval       # retrieval golden set
+make hypothesis-eval                         # hypothesis golden set (fake provider)
+make api; make worker; make web              # three terminals: API, worker, http://localhost:3000/demo
+```
+
+<details>
+<summary><b>Build log</b>: what each step added (steps 0–16)</summary>
+<br />
 
 **Step 16 — OpenTelemetry Observability + End-to-End Run Tracing** (Steps 0–15 complete)
 
@@ -60,6 +88,8 @@ make check  # format check, lint, type check, unit tests
 make db-start && make db-setup && make migrate   # local PostgreSQL 17
 make test-integration
 ```
+
+</details>
 
 ## The Evolution Loop
 
